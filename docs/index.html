@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PIIShield — Zero-Upload Checksum-Verified PII Scrubber &amp; Reversible LLM Re-Hydrator</title>
+<meta name="description" content="100% browser-local checksum-verified PII & secret scrubber (GB 11643-1999 CN ID, Luhn Card, IBAN Mod-97, SSN, API Keys) with 1-click local reversible LLM reply re-hydration.">
+<style>
+  :root {
+    --bg: #0b1120;
+    --panel: #111827;
+    --panel-2: #172033;
+    --border: #263248;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --good: #10b981;
+    --warn: #f59e0b;
+    --danger: #ef4444;
+    --purple: #8b5cf6;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --shadow: 0 10px 28px rgba(0,0,0,0.35);
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --panel: #ffffff;
+    --panel-2: #f1f5f9;
+    --border: #dbe3ee;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #2563eb;
+    --good: #059669;
+    --warn: #d97706;
+    --danger: #dc2626;
+    --purple: #7c3aed;
+    --shadow: 0 6px 20px rgba(15,23,42,0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 18px 48px; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .brand h1 { margin: 0; font-size: 23px; display: flex; align-items: center; gap: 10px; }
+  .pill {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    background: rgba(16,185,129,0.16); color: var(--good); border: 1px solid rgba(16,185,129,0.35);
+  }
+  .brand p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .toolbar, .presets, .toggles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .presets { margin-top: 14px; }
+  .toggles { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+    padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.good { background: var(--good); border-color: var(--good); color: #fff; }
+  .privacy-bar {
+    font-size: 12px; color: var(--good); padding: 4px 10px; border-radius: 8px;
+    background: rgba(16,185,129,0.1);
+  }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 16px; }
+  .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px; box-shadow: var(--shadow); }
+  .kpi small { color: var(--muted); font-size: 12px; display: block; }
+  .kpi strong { font-size: 22px; display: block; margin-top: 3px; }
+  .kpi.crit strong { color: var(--danger); }
+  .kpi.good strong { color: var(--good); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; box-shadow: var(--shadow); margin-top: 16px;
+  }
+  .grid-2 .card { margin-top: 0; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  textarea {
+    width: 100%; min-height: 210px; background: var(--bg); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 11px;
+    font-family: var(--mono); font-size: 12.5px; line-height: 1.5; resize: vertical;
+  }
+  .hl-box {
+    min-height: 110px; max-height: 200px; overflow: auto;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 11px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; line-height: 1.55;
+  }
+  mark.ent { padding: 1px 4px; border-radius: 4px; font-weight: 700; color: #fff; }
+  mark.sev-critical { background: #e11d48; }
+  mark.sev-high { background: #d97706; }
+  mark.sev-medium { background: #2563eb; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+    border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); cursor: pointer;
+  }
+  footer {
+    margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border);
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted);
+  }
+  footer a { color: var(--accent); text-decoration: none; margin-right: 12px; }
+  footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>PIIShield <span class="pill" data-i18n="pillZero">100% Local · 0 Upload</span></h1>
+      <p data-i18n="subtitle">Checksum-verified PII &amp; secret scrubber (GB 11643-1999 · Luhn · IBAN Mod-97) + 1-click local LLM reply re-hydrator</p>
+    </div>
+    <div class="toolbar">
+      <input id="fileInput" type="file" accept=".log,.txt,.csv,.json" style="display:none">
+      <button id="btnOpenFile" type="button" data-i18n="openFile">Open Local Log/CSV…</button>
+      <button id="btnLang" type="button">EN / 中文</button>
+      <button id="btnTheme" type="button" data-i18n="themeBtn">Light / Dark</button>
+    </div>
+  </header>
+
+  <div class="presets">
+    <span style="font-size:12.5px;color:var(--muted);" data-i18n="presetsLbl">1-Click Presets:</span>
+    <button type="button" class="preset-btn" data-preset="cn-fintech-log" data-i18n="pCn">Chinese Fintech Error Log</button>
+    <button type="button" class="preset-btn" data-preset="us-saas-csv" data-i18n="pUs">US SaaS Customer CSV &amp; Stack Trace</button>
+    <button type="button" class="preset-btn" data-preset="snowflake-stress" data-i18n="pSnow">Clean Snowflake IDs Stress Test (0 FP)</button>
+    <span class="privacy-bar" data-i18n="privacyNote">🔒 Zero uploads · Zero outbound requests · Token map stays strictly in RAM</span>
+  </div>
+
+  <div class="toggles" id="togglesBar">
+    <label class="chip"><input id="chkLocalhost" type="checkbox" checked> <span data-i18n="keepLocal">Preserve 127.0.0.1</span></label>
+  </div>
+
+  <section class="kpis">
+    <div class="kpi crit"><small data-i18n="kpiMatches">PII &amp; Secrets Scrubbed</small><strong id="kpiMatches">0</strong></div>
+    <div class="kpi"><small data-i18n="kpiTokens">Unique Relational Tokens</small><strong id="kpiTokens">0</strong></div>
+    <div class="kpi good"><small data-i18n="kpiCheck">Checksum Engines Active</small><strong>GB11643 · Luhn · Mod97</strong></div>
+    <div class="kpi"><small data-i18n="kpiTypes">Entity Breakdown</small><strong id="kpiTypes" style="font-size:13px;font-family:var(--mono);margin-top:8px;">—</strong></div>
+  </section>
+
+  <!-- STEP 1: SCRUB -->
+  <div class="grid-2">
+    <section class="card">
+      <h2 data-i18n="step1In">Step 1A · Paste Raw Logs, CSV, or Stack Trace</h2>
+      <textarea id="rawInput" spellcheck="false"></textarea>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);" data-i18n="hlTitle">Entity-Colored Detection Highlight:</div>
+      <div id="hlPreview" class="hl-box" style="margin-top:6px;"></div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span data-i18n="step1Out">Step 1B · Safe Redacted Prompt (Ready for Claude / ChatGPT)</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btnCopyRedacted" type="button" class="primary" data-i18n="copySafe">Copy for LLM</button>
+          <button id="btnDlMap" type="button" data-i18n="dlMap">Download Vault Map JSON</button>
+        </div>
+      </h2>
+      <textarea id="redactedOutput" readonly spellcheck="false"></textarea>
+      <div style="margin-top:10px;font-size:12px;color:var(--muted);" data-i18n="mapTitle">In-Memory Local Reversible Vault Map (never leaves browser):</div>
+      <div id="mapPreview" class="hl-box" style="margin-top:6px;"></div>
+    </section>
+  </div>
+
+  <!-- STEP 2: RE-HYDRATE -->
+  <section class="card">
+    <h2>
+      <span data-i18n="step2Title">Step 2 · Local Re-Hydration (Paste LLM Reply Containing &lt;EMAIL_01&gt; / &lt;CN_ID_01&gt; Tokens)</span>
+      <div style="display:flex;gap:6px;">
+        <button id="btnSimReply" type="button" data-i18n="simReply">Load Sample LLM Reply</button>
+        <button id="btnCopyRestored" type="button" class="good" data-i18n="copyRestored">Copy Restored Reply</button>
+      </div>
+    </h2>
+    <div class="grid-2" style="margin-top:8px;">
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;" data-i18n="llmReplyLbl">Anonymized LLM Reply:</div>
+        <textarea id="llmReplyInput" style="min-height:140px;" spellcheck="false"></textarea>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:6px;"><span data-i18n="restoredLbl">Locally Re-Hydrated Output:</span> <strong id="restoredCount" style="color:var(--good);"></strong></div>
+        <textarea id="restoredOutput" readonly style="min-height:140px;" spellcheck="false"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div><strong style="color:var(--text);">PIIShield</strong> · MIT · Zero-Upload Checksum-Verified Privacy Workbench</div>
+    <div>
+      <a href="https://github.com/zoupeng-ai/piishield" target="_blank" rel="noopener">GitHub Repo</a>
+      <a href="https://zoupeng-ai.github.io/envdoctor/" target="_blank" rel="noopener">EnvDoctor</a>
+      <a href="https://zoupeng-ai.github.io/agentguard/" target="_blank" rel="noopener">AgentGuard</a>
+      <a href="https://zoupeng-ai.github.io/" target="_blank" rel="noopener" data-i18n="hubLink">All Tools Hub</a>
+    </div>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const I18N = {
+    en: {
+      pillZero: '100% Local · 0 Upload',
+      subtitle: 'Checksum-verified PII & secret scrubber (GB 11643-1999 · Luhn · IBAN Mod-97) + 1-click local LLM reply re-hydrator',
+      openFile: 'Open Local Log/CSV…',
+      themeBtn: 'Light / Dark',
+      presetsLbl: '1-Click Presets:',
+      pCn: 'Chinese Fintech Error Log',
+      pUs: 'US SaaS Customer CSV & Stack Trace',
+      pSnow: 'Clean Snowflake IDs Stress Test (0 FP)',
+      privacyNote: '🔒 Zero uploads · Zero outbound requests · Token map stays strictly in RAM',
+      keepLocal: 'Preserve 127.0.0.1',
+      kpiMatches: 'PII & Secrets Scrubbed',
+      kpiTokens: 'Unique Relational Tokens',
+      kpiCheck: 'Checksum Engines Active',
+      kpiTypes: 'Entity Breakdown',
+      step1In: 'Step 1A · Paste Raw Logs, CSV, or Stack Trace',
+      hlTitle: 'Entity-Colored Detection Highlight:',
+      step1Out: 'Step 1B · Safe Redacted Prompt (Ready for Claude / ChatGPT)',
+      copySafe: 'Copy for LLM',
+      dlMap: 'Download Vault Map JSON',
+      mapTitle: 'In-Memory Local Reversible Vault Map (never leaves browser):',
+      step2Title: 'Step 2 · Local Re-Hydration (Paste LLM Reply Containing <EMAIL_01> / <CN_ID_01> Tokens)',
+      simReply: 'Load Sample LLM Reply',
+      copyRestored: 'Copy Restored Reply',
+      llmReplyLbl: 'Anonymized LLM Reply:',
+      restoredLbl: 'Locally Re-Hydrated Output:',
+      hubLink: 'All Tools Hub',
+      copied: 'Copied!',
+    },
+    zh: {
+      pillZero: '100% 本地脱敏 · 零上传',
+      subtitle: '带数学校验（国标身份证 GB 11643 / 银行卡 Luhn / IBAN Mod-97）的日志/CSV 脱敏与 AI 回复本地一键还原工具',
+      openFile: '打开本地日志/CSV…',
+      themeBtn: '浅色 / 深色',
+      presetsLbl: '一键演示样例:',
+      pCn: '金融支付报错日志样例',
+      pUs: '北美 SaaS 客户 CSV 与堆栈',
+      pSnow: '无 PII 雪花订单号防误报压测 (0 误报)',
+      privacyNote: '🔒 零云端上传 · 零外发网络请求 · 映射表仅保留在本地内存',
+      keepLocal: '保留 127.0.0.1',
+      kpiMatches: '已脱敏敏感项总数',
+      kpiTokens: '唯一关联占位符数',
+      kpiCheck: '数学校验引擎已启用',
+      kpiTypes: '实体类型分布',
+      step1In: '第一步 A · 粘贴原始生产日志、CSV 或工单堆栈',
+      hlTitle: '敏感实体彩色高亮预览：',
+      step1Out: '第一步 B · 安全脱敏结果（可直接发给 Claude / ChatGPT / DeepSeek）',
+      copySafe: '复制发给 AI',
+      dlMap: '下载本地映射表 JSON',
+      mapTitle: '本地内存可逆映射表（绝不离开浏览器）：',
+      step2Title: '第二步 · 本地一键还原（粘贴 AI 返回的含 <EMAIL_01> / <CN_ID_01> 回答）',
+      simReply: '填充示例 AI 回复',
+      copyRestored: '复制还原后结果',
+      llmReplyLbl: 'AI 返回的脱敏回复：',
+      restoredLbl: '本地还原结果：',
+      hubLink: '全部开源工具',
+      copied: '已复制!',
+    },
+  };
+
+  const TYPES = ['PRIVATE_KEY','DB_URI','API_KEY','JWT','CN_ID','CARD','IBAN','US_SSN','EMAIL','CN_PHONE','INTL_PHONE','IPV4','IPV6'];
+  const SEV = { PRIVATE_KEY:'critical', DB_URI:'critical', API_KEY:'critical', JWT:'high', CN_ID:'high', CARD:'critical', IBAN:'high', US_SSN:'critical', EMAIL:'medium', CN_PHONE:'high', INTL_PHONE:'medium', IPV4:'medium', IPV6:'medium' };
+  const PROV = new Set(['11','12','13','14','15','21','22','23','31','32','33','34','35','36','37','41','42','43','44','45','46','50','51','52','53','54','61','62','63','64','65','71','81','82','91']);
+  const GB_W = [7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2];
+  const GB_C = ['1','0','X','9','8','7','6','5','4','3','2'];
+  const IBAN_LEN = { AT:20,BE:16,CH:21,DE:22,DK:18,ES:24,FI:18,FR:27,GB:22,IE:22,IT:27,LU:20,NL:18,NO:15,PL:28,PT:25,SE:24 };
+
+  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  function checkCnId(raw) {
+    const s = String(raw || '').toUpperCase();
+    if (!/^\d{17}[\dX]$/.test(s) || !PROV.has(s.slice(0, 2))) return false;
+    const y = +s.slice(6, 10), m = +s.slice(10, 12), d = +s.slice(12, 14);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return false;
+    let sum = 0; for (let i = 0; i < 17; i++) sum += +s[i] * GB_W[i];
+    return GB_C[sum % 11] === s[17];
+  }
+  function checkLuhn(raw) {
+    const d = String(raw || '').replace(/[\s-]/g, '');
+    if (!/^\d{13,19}$/.test(d)) return false;
+    if (!(/^(?:4\d{12}(?:\d{3}|\d{6})?|5[1-5]\d{14}|2(?:22[1-9]|2[3-9]\d|[3-6]\d{2}|7[01]\d|720)\d{12}|3[47]\d{13}|62\d{14,17}|6011\d{12}|65\d{14}|35(?:2[89]|[3-8]\d)\d{12})$/.test(d))) return false;
+    let sum = 0, alt = false;
+    for (let i = d.length - 1; i >= 0; i--) { let n = +d[i]; if (alt) { n *= 2; if (n > 9) n -= 9; } sum += n; alt = !alt; }
+    return sum % 10 === 0;
+  }
+  function checkIban(raw) {
+    const c = String(raw || '').replace(/\s+/g, '').toUpperCase();
+    if (!/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(c)) return false;
+    if (IBAN_LEN[c.slice(0, 2)] && c.length !== IBAN_LEN[c.slice(0, 2)]) return false;
+    const r = c.slice(4) + c.slice(0, 4);
+    let rem = 0;
+    for (let i = 0; i < r.length; i++) {
+      const ch = r[i];
+      rem = ch >= '0' && ch <= '9' ? (rem * 10 + (ch.charCodeAt(0) - 48)) % 97 : (rem * 100 + (ch.charCodeAt(0) - 55)) % 97;
+    }
+    return rem === 1;
+  }
+  function checkIp4(raw) {
+    const p = raw.split('.');
+    return p.length === 4 && p.every((x) => /^\d{1,3}$/.test(x) && !(x.length > 1 && x.startsWith('0')) && +x <= 255);
+  }
+
+  const SPECS = [
+    { type:'PRIVATE_KEY', pri:100, re:/-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g },
+    { type:'DB_URI', pri:95, re:/\b(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis|rediss|amqp):\/\/[^/\s:@]+:[^/\s@]{3,}@[^\s"'`,;)]+/gi },
+    { type:'API_KEY', pri:92, re:/\b(?:(?:AKIA|ASIA)[0-9A-Z]{16}|sk-ant-(?:api\d+-)?[A-Za-z0-9_-]{20,}|sk-(?:proj-|svcacct-)?(?!ant-)[A-Za-z0-9_-]{20,}|(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|(?:sk|rk)_live_[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,})\b/g },
+    { type:'JWT', pri:88, re:/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
+    { type:'IBAN', pri:82, re:/\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]{4}){2,7}(?:[ ]?[A-Z0-9]{1,4})?\b/g, val:checkIban },
+    { type:'CN_ID', pri:80, re:/(?<!\d)[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx](?![\dA-Za-z])/g, val:checkCnId },
+    { type:'CARD', pri:78, re:/(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)/g, val:(m) => !(m.includes(' ') && m.includes('-')) && checkLuhn(m) },
+    { type:'US_SSN', pri:76, re:/(?<!\d)(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?!\d)/g },
+    { type:'EMAIL', pri:72, re:/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g },
+    { type:'CN_PHONE', pri:68, re:/(?<!\d)(?:\+?86[- ]?)?(1[3-9]\d{9})(?!\d)/g },
+    { type:'INTL_PHONE', pri:64, re:/(?<!\d)\+[1-9]\d{0,2}[-.\s]\(?\d{2,4}\)?[-.\s]\d{3,4}[-.\s]\d{3,4}(?!\d)/g },
+    { type:'IPV4', pri:60, re:/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])/g, val:checkIp4 },
+    { type:'IPV6', pri:58, re:/(?<![0-9A-Fa-f:])(?:(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}|(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,5}|::(?:[0-9A-Fa-f]{1,4}:){0,5}[0-9A-Fa-f]{1,4})(?![0-9A-Fa-f:])/g, val:(m) => m.includes('::') || m.split(':').length === 8 },
+  ];
+
+  function getPresets() {
+    return {
+      'cn-fintech-log': [
+        '2026-12-16 02:14:08 ERROR [payment-gateway] Settlement failed for order_id=729104856291048571',
+        '  customer_id_card=110105199205184311 mobile=13800138000 email=zhang.wei@fintech-demo.cn',
+        '  unionpay_card=6222020200012345670 client_ip=203.0.113.45 fallback_ip=127.0.0.1',
+        '  retry_customer_email=zhang.wei@fintech-demo.cn db_conn=postgresql://pay_user:' + 'LiveDb' + 'Pass8899!@10.20.30.40:5432/ledger',
+        '  upstream_key=' + 'sk-proj-' + 'DemoSynthFintechOpenAI9988776655443322',
+      ].join('\n'),
+      'us-saas-csv': [
+        'ticket_id,customer_email,phone,ssn,card_number,iban',
+        'TK-9041,alice.chen@acme-cloud.io,+1-415-555-0192,123-45-6789,4532-0151-1283-0366,DE89 3704 0044 0532 0130 00',
+        'TK-9042,bob.smith@enterprise.org,+44-20-7946-0958,234-56-7890,5425-2334-3010-9903,GB29 NWBK 6016 1331 9268 19',
+        '',
+        'StackTrace: AuthError for alice.chen@acme-cloud.io from 2001:db8:85a3::8a2e:370:7334',
+        '  Authorization: Bearer ' + 'eyJhbGciOiJIUzI1NiJ9.' + 'eyJ1c2VyIjoiYWxpY2UifQ.' + 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
+        '  StripeKey=' + 'sk_live_' + '51DemoSynthSaaSKey11223344556677',
+      ].join('\n'),
+      'snowflake-stress': [
+        '2026-12-16 02:15:00 INFO [order-worker] batch_processed=true',
+        '  snowflake_id_1=189456123456789012',
+        '  snowflake_id_2=729104856291048571',
+        '  invalid_cn_id_bad_checksum=110105199205184310',
+        '  invalid_card_bad_luhn=4532-0151-1283-0367',
+        '  invalid_iban_bad_mod97=DE89 3704 0044 0532 0130 99',
+        '  timestamp_iso=2026-12-16T02:15:00Z latency_ms=42',
+      ].join('\n'),
+    };
+  }
+
+  let lang = 'en';
+  let enabled = new Set(TYPES);
+  let lastVault = { schema_version: '1.0', token_count: 0, entries: {} };
+
+  // Build entity toggle chips
+  const togglesBar = document.getElementById('togglesBar');
+  TYPES.forEach((t) => {
+    const lbl = document.createElement('label');
+    lbl.className = 'chip';
+    lbl.innerHTML = `<input type="checkbox" class="ent-toggle" data-type="${t}" checked> ${t}`;
+    togglesBar.appendChild(lbl);
+  });
+
+  function runScrub() {
+    const text = document.getElementById('rawInput').value;
+    const keepLocal = document.getElementById('chkLocalhost').checked;
+    const cands = [];
+    for (const sp of SPECS) {
+      if (!enabled.has(sp.type)) continue;
+      const re = new RegExp(sp.re.source, sp.re.flags);
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        const v = m[0]; if (!v) break;
+        if (sp.val && !sp.val(v)) continue;
+        if (keepLocal && (v === '127.0.0.1' || v === '::1' || v === '0.0.0.0')) continue;
+        cands.push({ type: sp.type, sev: SEV[sp.type], pri: sp.pri, start: m.index, end: m.index + v.length, value: v });
+      }
+    }
+    cands.sort((a, b) => b.pri - a.pri || (b.end - b.start) - (a.end - a.start) || a.start - b.start);
+    const spans = [];
+    for (const c of cands) if (!spans.some((s) => c.start < s.end && c.end > s.start)) spans.push(c);
+    spans.sort((a, b) => a.start - b.start);
+
+    const v2t = new Map(), cnt = new Map(), entries = {}, byType = {};
+    let red = '', hl = '', cur = 0;
+    for (const s of spans) {
+      const mk = `${s.type}::${s.value}`;
+      let tok = v2t.get(mk);
+      if (!tok) {
+        const n = (cnt.get(s.type) || 0) + 1; cnt.set(s.type, n);
+        tok = `<${s.type}_${String(n).padStart(2, '0')}>`;
+        v2t.set(mk, tok);
+        entries[tok] = { type: s.type, severity: s.sev, original: s.value };
+      }
+      red += text.slice(cur, s.start) + tok;
+      hl += esc(text.slice(cur, s.start)) + `<mark class="ent sev-${s.sev}" title="${s.type} -> ${esc(tok)}">${esc(s.value)}</mark>`;
+      cur = s.end;
+      byType[s.type] = (byType[s.type] || 0) + 1;
+    }
+    red += text.slice(cur);
+    hl += esc(text.slice(cur));
+
+    lastVault = { schema_version: '1.0', token_count: Object.keys(entries).length, entries };
+    document.getElementById('redactedOutput').value = red;
+    document.getElementById('hlPreview').innerHTML = hl || '<span style="color:var(--muted);">—</span>';
+    document.getElementById('mapPreview').textContent = JSON.stringify(lastVault, null, 2);
+    document.getElementById('kpiMatches').textContent = String(spans.length);
+    document.getElementById('kpiTokens').textContent = String(lastVault.token_count);
+    document.getElementById('kpiTypes').textContent = Object.entries(byType).map(([k, v]) => `${k}:${v}`).join(' · ') || '0 (CLEAN)';
+    runRehydrate();
+  }
+
+  function runRehydrate() {
+    const reply = document.getElementById('llmReplyInput').value;
+    let count = 0;
+    const restored = reply.replace(/<([A-Z][A-Z0-9_]*_\d{2,})>/g, (tok) => {
+      const rec = Object.prototype.hasOwnProperty.call(lastVault.entries, tok) ? lastVault.entries[tok] : null;
+      if (!rec) return tok;
+      count++;
+      return rec.original;
+    });
+    document.getElementById('restoredOutput').value = restored;
+    document.getElementById('restoredCount').textContent = count ? `(${count} token(s) restored locally)` : '';
+  }
+
+  function loadSimReply() {
+    const keys = Object.keys(lastVault.entries);
+    if (!keys.length) {
+      document.getElementById('llmReplyInput').value = 'No tokens in current vault map yet — load a preset with PII first.';
+    } else {
+      document.getElementById('llmReplyInput').value =
+        `Root Cause Summary:\n1. Please notify customer ${keys[0]} and rotate leaked credential ${keys[keys.length - 1]}.\n2. Cross-check settlement retry linked to ${keys[Math.min(1, keys.length - 1)]}.`;
+    }
+    runRehydrate();
+  }
+
+  function applyI18n() {
+    const d = I18N[lang];
+    document.querySelectorAll('[data-i18n]').forEach((el) => { const k = el.getAttribute('data-i18n'); if (d[k]) el.textContent = d[k]; });
+  }
+
+  const presets = getPresets();
+  document.querySelectorAll('.preset-btn').forEach((b) => b.addEventListener('click', () => {
+    document.getElementById('rawInput').value = presets[b.getAttribute('data-preset')];
+    runScrub();
+    loadSimReply();
+  }));
+  document.getElementById('rawInput').addEventListener('input', runScrub);
+  document.getElementById('llmReplyInput').addEventListener('input', runRehydrate);
+  document.getElementById('chkLocalhost').addEventListener('change', runScrub);
+  document.querySelectorAll('.ent-toggle').forEach((chk) => chk.addEventListener('change', (e) => {
+    const t = e.target.getAttribute('data-type');
+    if (e.target.checked) enabled.add(t); else enabled.delete(t);
+    runScrub();
+  }));
+  document.getElementById('btnSimReply').addEventListener('click', loadSimReply);
+  document.getElementById('btnLang').addEventListener('click', () => { lang = lang === 'en' ? 'zh' : 'en'; applyI18n(); });
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    document.documentElement.setAttribute('data-theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+  document.getElementById('btnOpenFile').addEventListener('click', () => document.getElementById('fileInput').click());
+  document.getElementById('fileInput').addEventListener('change', (e) => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => { document.getElementById('rawInput').value = String(reader.result || ''); runScrub(); };
+    reader.readAsText(f, 'utf-8');
+  });
+  document.getElementById('btnCopyRedacted').addEventListener('click', async () => {
+    if (navigator.clipboard) await navigator.clipboard.writeText(document.getElementById('redactedOutput').value);
+    const b = document.getElementById('btnCopyRedacted'); b.textContent = I18N[lang].copied;
+    setTimeout(() => { b.textContent = I18N[lang].copySafe; }, 1200);
+  });
+  document.getElementById('btnCopyRestored').addEventListener('click', async () => {
+    if (navigator.clipboard) await navigator.clipboard.writeText(document.getElementById('restoredOutput').value);
+    const b = document.getElementById('btnCopyRestored'); b.textContent = I18N[lang].copied;
+    setTimeout(() => { b.textContent = I18N[lang].copyRestored; }, 1200);
+  });
+  document.getElementById('btnDlMap').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(lastVault, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'piishield-vault.map.json'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
+  // Boot with realistic fintech log preset
+  document.getElementById('rawInput').value = presets['cn-fintech-log'];
+  applyI18n();
+  runScrub();
+  loadSimReply();
+})();
+</script>
+</body>
+</html>
