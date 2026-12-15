@@ -104,10 +104,22 @@
   }
   footer a { color: var(--accent); text-decoration: none; margin-right: 12px; }
   footer a:hover { text-decoration: underline; }
+.suite-nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;margin-bottom:14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);font-size:12px}
+.suite-nav .suite-lbl{font-weight:700;color:var(--muted);margin-right:4px}
+.suite-nav a{color:var(--accent);text-decoration:none;padding:3px 9px;border-radius:999px;border:1px solid transparent;font-weight:600}
+.suite-nav a:hover{border-color:var(--accent)}
+.suite-nav a[aria-current="page"]{background:var(--accent);color:#0b1020}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <nav class="suite-nav" aria-label="Privacy &amp; Compliance Trio">
+    <span class="suite-lbl">Privacy &amp; Compliance Trio:</span>
+    <a href="https://zoupeng-ai.github.io/piishield/" aria-current="page">PIIShield</a>
+    <a href="https://zoupeng-ai.github.io/sbomguard/">SBOMGuard</a>
+    <a href="https://zoupeng-ai.github.io/shiplegal/">ShipLegal</a>
+    <a href="https://zoupeng-ai.github.io/">All Tools Hub &rarr;</a>
+  </nav>
   <header>
     <div class="brand">
       <h1>PIIShield <span class="pill" data-i18n="pillZero">100% Local · 0 Upload</span></h1>
